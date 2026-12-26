@@ -28,6 +28,7 @@ from Agent Tool Platform; this repository owns only the Azure capability and its
 - [Remote MCP and coding clients](#remote-mcp-and-coding-clients)
 - [Bicep deployment tools](#bicep-deployment-tools)
 - [D4 capability profiles](#d4-capability-profiles)
+- [Azure capability specification](docs/capability-specification.md)
 - [Configuration](#configuration)
 - [Public capability releases](#public-capability-releases)
 - [Deploying to Azure](#deploying-to-azure)
@@ -376,7 +377,7 @@ for the annotated list. The most important entries:
 | `AZURE_VERIFY_RBAC`                                         | `true`                   | Ask ARM what each identity can do before reporting a scope.       |
 | `AZURE_ARM_REQUEST_TIMEOUT_MS`                              | `30000`                  | Per-request ARM transport bound; independent of tool deadlines.   |
 | `AZURE_MUTATION_TIMEOUT_MS`                                 | `600000`                 | Overall bound for admitted guarded operations and LRO polling.    |
-| `MUTATIONS_ENABLED` / `MUTATION_CONFIRMATION_REQUIRED`      | `false` / `true`         | The four guarded operations.                                      |
+| `MUTATIONS_ENABLED` / `MUTATION_CONFIRMATION_REQUIRED`      | `false` / `true`         | Gate guarded operations and Bicep apply/rollback execution.       |
 | `DEPLOYMENTS_ENABLED`                                       | `false`                  | Generic Bicep deployment.                                         |
 | `BICEP_CLI_PATH` / `BICEP_CLI_SHA256`                       | – / –                    | The pinned compiler. The digest is required in production.        |
 | `BICEP_REMOTE_MODULES_ENABLED` / `BICEP_ALLOWED_REGISTRIES` | `false` / –              | Remote module restore.                                            |
@@ -533,5 +534,9 @@ server.json              MCP registry metadata
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and quality
 gates. To report a vulnerability, follow [SECURITY.md](SECURITY.md) rather than opening a public
 issue.
+
+The [Azure capability specification](docs/capability-specification.md) maps public tools,
+permissions, evidence and known gaps. Contributor guidance is in [AGENTS.md](AGENTS.md) and the
+[pull request template](.github/PULL_REQUEST_TEMPLATE.md).
 
 This project is available under the [MIT License](LICENSE).
