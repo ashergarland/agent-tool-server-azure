@@ -20,14 +20,14 @@ source and focused tests provide evidence, but do not establish end-to-end behav
 or production configuration. Neither tests nor metadata establish supported intent or deployment
 readiness. No rules below are proposed behavior changes.
 
-| Public surface | Local rule |
-| --- | --- |
-| HTTP health, readiness, version, OpenAPI, tools, metrics; HTTP MCP; stdio MCP | [AZURE-SURFACE-001](#azure-surface-001-transport-and-identity-boundaries) |
-| `azure_list_subscriptions`, `azure_list_resource_groups`, `azure_search_resources`, `azure_get_resource`, `azure_run_graph_query` | [AZURE-INVENTORY-001](#azure-inventory-001-read-only-inventory) |
-| `azure_get_activity_log`, `azure_get_resource_metrics`, `azure_list_unhealthy_resources` | [AZURE-DIAGNOSTICS-001](#azure-diagnostics-001-read-only-diagnostics) |
-| `azure_restart_virtual_machine`, `azure_start_virtual_machine`, `azure_restart_web_app`, `azure_tag_resource` | [AZURE-OPERATIONS-001](#azure-operations-001-guarded-resource-operations) |
-| `azure_validate_bicep`, `azure_what_if_bicep` | [AZURE-BICEP-001](#azure-bicep-001-validate-and-preview) |
-| `azure_deploy_bicep`, `azure_get_deployment`, `azure_list_deployment_operations`, `azure_rollback_deployment` | [AZURE-DEPLOY-001](#azure-deploy-001-apply-inspect-and-recover) |
+| Public surface                                                                                                                    | Local rule                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| HTTP health, readiness, version, OpenAPI, tools, metrics; HTTP MCP; stdio MCP                                                     | [AZURE-SURFACE-001](#azure-surface-001-transport-and-identity-boundaries) |
+| `azure_list_subscriptions`, `azure_list_resource_groups`, `azure_search_resources`, `azure_get_resource`, `azure_run_graph_query` | [AZURE-INVENTORY-001](#azure-inventory-001-read-only-inventory)           |
+| `azure_get_activity_log`, `azure_get_resource_metrics`, `azure_list_unhealthy_resources`                                          | [AZURE-DIAGNOSTICS-001](#azure-diagnostics-001-read-only-diagnostics)     |
+| `azure_restart_virtual_machine`, `azure_start_virtual_machine`, `azure_restart_web_app`, `azure_tag_resource`                     | [AZURE-OPERATIONS-001](#azure-operations-001-guarded-resource-operations) |
+| `azure_validate_bicep`, `azure_what_if_bicep`                                                                                     | [AZURE-BICEP-001](#azure-bicep-001-validate-and-preview)                  |
+| `azure_deploy_bicep`, `azure_get_deployment`, `azure_list_deployment_operations`, `azure_rollback_deployment`                     | [AZURE-DEPLOY-001](#azure-deploy-001-apply-inspect-and-recover)           |
 
 Tool input/output schemas are defined in
 [`src/tools/definitions`](../src/tools/definitions/index.ts) and
@@ -67,11 +67,11 @@ the local caller-auth setting and Azure credential context; the Azure allow-list
 
 **Acceptance examples (synthetic):**
 
-| Input/context | Expected observable result | Evidence |
-| --- | --- | --- |
-| `GET /health` without auth | Liveness route responds without caller auth. | [`tests/integration/http.test.ts`](../tests/integration/http.test.ts) |
-| `GET /tools` without credentials | Request is unauthorized; with configured valid auth it lists the shared catalogue. | [`tests/integration/security.test.ts`](../tests/integration/security.test.ts), [`tests/integration/transports.test.ts`](../tests/integration/transports.test.ts) |
-| Start local stdio with `AUTH_MODE=disabled`, then list tools | Caller auth is disabled locally; Azure authorization remains that of the local ambient identity and scoped configuration. | [README local stdio setup](../README.md#remote-mcp-and-coding-clients); actual Azure identity is unverified offline. |
+| Input/context                                                | Expected observable result                                                                                                | Evidence                                                                                                                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health` without auth                                   | Liveness route responds without caller auth.                                                                              | [`tests/integration/http.test.ts`](../tests/integration/http.test.ts)                                                                                            |
+| `GET /tools` without credentials                             | Request is unauthorized; with configured valid auth it lists the shared catalogue.                                        | [`tests/integration/security.test.ts`](../tests/integration/security.test.ts), [`tests/integration/transports.test.ts`](../tests/integration/transports.test.ts) |
+| Start local stdio with `AUTH_MODE=disabled`, then list tools | Caller auth is disabled locally; Azure authorization remains that of the local ambient identity and scoped configuration. | [README local stdio setup](../README.md#remote-mcp-and-coding-clients); actual Azure identity is unverified offline.                                             |
 
 **Authority and evidence:** Local composition is [`src/capability.ts`](../src/capability.ts),
 entry points are [`src/index.ts`](../src/index.ts) and [`src/stdio.ts`](../src/stdio.ts), and
@@ -112,11 +112,11 @@ inventory.
 
 **Acceptance examples (synthetic):**
 
-| Input/context | Expected observable result | Evidence |
-| --- | --- | --- |
-| `azure_search_resources` with `{"subscriptionIds":[],"resourceType":"Microsoft.Web/sites","limit":10}` | Returns at most 10 matching projections within configured scope. | [`tests/unit/inventory.test.ts`](../tests/unit/inventory.test.ts) |
-| `azure_run_graph_query` with a read-only `Resources \| summarize count() by type` query | Returns rows and scope; pagination is available when supplied by the provider. | [`src/tools/definitions/inventory.ts`](../src/tools/definitions/inventory.ts), [`tests/unit/inventory.test.ts`](../tests/unit/inventory.test.ts) |
-| Search a disallowed subscription or submit a mutating query | Refuses the scope/query; no Azure write is attempted. | [`tests/unit/inventory.test.ts`](../tests/unit/inventory.test.ts) |
+| Input/context                                                                                          | Expected observable result                                                     | Evidence                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `azure_search_resources` with `{"subscriptionIds":[],"resourceType":"Microsoft.Web/sites","limit":10}` | Returns at most 10 matching projections within configured scope.               | [`tests/unit/inventory.test.ts`](../tests/unit/inventory.test.ts)                                                                                |
+| `azure_run_graph_query` with a read-only `Resources \| summarize count() by type` query                | Returns rows and scope; pagination is available when supplied by the provider. | [`src/tools/definitions/inventory.ts`](../src/tools/definitions/inventory.ts), [`tests/unit/inventory.test.ts`](../tests/unit/inventory.test.ts) |
+| Search a disallowed subscription or submit a mutating query                                            | Refuses the scope/query; no Azure write is attempted.                          | [`tests/unit/inventory.test.ts`](../tests/unit/inventory.test.ts)                                                                                |
 
 **Authority and evidence:** Tool schemas/handlers:
 [`src/tools/definitions/inventory.ts`](../src/tools/definitions/inventory.ts).
@@ -150,11 +150,11 @@ retry a bounded query after correcting scope or metric names.
 
 **Acceptance examples (synthetic):**
 
-| Input/context | Expected observable result | Evidence |
-| --- | --- | --- |
-| `azure_get_resource_metrics` with a synthetic resource ID and `metricNames:["CpuPercentage"]` | Returns a timespan and series using default 6-hour lookback, `PT5M`, and `Average` where the provider supplies data. | [`tests/unit/diagnostics.test.ts`](../tests/unit/diagnostics.test.ts) |
-| `azure_get_activity_log` with `lookbackHours:0` or metrics with `metricNames:[]` | Schema rejects the invalid time window or empty name list. | [`src/tools/definitions/diagnostics.ts`](../src/tools/definitions/diagnostics.ts), [`tests/unit/diagnostics.test.ts`](../tests/unit/diagnostics.test.ts) |
-| Diagnostic request for an out-of-scope resource | Refused by service scope checks without a provider read. | [`tests/unit/diagnostics.test.ts`](../tests/unit/diagnostics.test.ts) |
+| Input/context                                                                                 | Expected observable result                                                                                           | Evidence                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `azure_get_resource_metrics` with a synthetic resource ID and `metricNames:["CpuPercentage"]` | Returns a timespan and series using default 6-hour lookback, `PT5M`, and `Average` where the provider supplies data. | [`tests/unit/diagnostics.test.ts`](../tests/unit/diagnostics.test.ts)                                                                                    |
+| `azure_get_activity_log` with `lookbackHours:0` or metrics with `metricNames:[]`              | Schema rejects the invalid time window or empty name list.                                                           | [`src/tools/definitions/diagnostics.ts`](../src/tools/definitions/diagnostics.ts), [`tests/unit/diagnostics.test.ts`](../tests/unit/diagnostics.test.ts) |
+| Diagnostic request for an out-of-scope resource                                               | Refused by service scope checks without a provider read.                                                             | [`tests/unit/diagnostics.test.ts`](../tests/unit/diagnostics.test.ts)                                                                                    |
 
 **Authority and evidence:** Inputs/results are defined in
 [`src/tools/definitions/diagnostics.ts`](../src/tools/definitions/diagnostics.ts); service scope
@@ -193,11 +193,11 @@ before deciding whether to retry a non-idempotent restart.
 
 **Acceptance examples (synthetic):**
 
-| Input/context | Expected observable result | Evidence |
-| --- | --- | --- |
-| Synthetic VM resource with `{"dryRun":true}` | Reports an unperformed dry run; provider mutation method is not called. | [`tests/unit/operations.test.ts`](../tests/unit/operations.test.ts) |
+| Input/context                                                                                      | Expected observable result                                               | Evidence                                                            |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Synthetic VM resource with `{"dryRun":true}`                                                       | Reports an unperformed dry run; provider mutation method is not called.  | [`tests/unit/operations.test.ts`](../tests/unit/operations.test.ts) |
 | Synthetic VM with `confirm:false` and mutations enabled, or mutations disabled with `confirm:true` | Refuses mutation; a confirmation flag cannot bypass the enablement gate. | [`tests/unit/operations.test.ts`](../tests/unit/operations.test.ts) |
-| `azure_tag_resource` with `{"tags":{"owner":"demo"},"confirm":true}` and gates/RBAC enabled | Merges or overwrites the named tag and returns an operation result. | [`tests/unit/operations.test.ts`](../tests/unit/operations.test.ts) |
+| `azure_tag_resource` with `{"tags":{"owner":"demo"},"confirm":true}` and gates/RBAC enabled        | Merges or overwrites the named tag and returns an operation result.      | [`tests/unit/operations.test.ts`](../tests/unit/operations.test.ts) |
 
 **Authority and evidence:** Tool shapes and operation warnings are in
 [`src/tools/definitions/operations.ts`](../src/tools/definitions/operations.ts); enforcement is in
@@ -241,11 +241,11 @@ or scope and validate/preview again; do not interpret a failed preview as an emp
 
 **Acceptance examples (synthetic):**
 
-| Input/context | Expected observable result | Evidence |
-| --- | --- | --- |
-| Bundle `{mainFile:"main.bicep",files:[{path:"main.bicep",content:"param location string\nresource demo 'Microsoft.Storage/storageAccounts@2023-01-01' = { name: 'demostorage001' location: location kind: 'StorageV2' sku: { name: 'Standard_LRS' } }"}]}` | Validation uses the local compiler seam and reports a valid template; no Azure call occurs. | [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts) |
-| Bundle file path `../outside.bicep` or default-disabled external module | Rejected before deployment; invalid path does not write outside the isolated bundle directory. | [`tests/integration/security.test.ts`](../tests/integration/security.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts) |
-| Allowed synthetic scope and a valid bundle passed to what-if | Returns a preview and hash; an ARM error is surfaced rather than represented as no changes. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts) |
+| Input/context                                                                                                                                                                                                                                              | Expected observable result                                                                     | Evidence                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bundle `{mainFile:"main.bicep",files:[{path:"main.bicep",content:"param location string\nresource demo 'Microsoft.Storage/storageAccounts@2023-01-01' = { name: 'demostorage001' location: location kind: 'StorageV2' sku: { name: 'Standard_LRS' } }"}]}` | Validation uses the local compiler seam and reports a valid template; no Azure call occurs.    | [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts)                                                                                |
+| Bundle file path `../outside.bicep` or default-disabled external module                                                                                                                                                                                    | Rejected before deployment; invalid path does not write outside the isolated bundle directory. | [`tests/integration/security.test.ts`](../tests/integration/security.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts) |
+| Allowed synthetic scope and a valid bundle passed to what-if                                                                                                                                                                                               | Returns a preview and hash; an ARM error is surfaced rather than represented as no changes.    | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts)                                                                                              |
 
 **Authority and evidence:** Tool schemas and results:
 [`src/tools/definitions/bicep.ts`](../src/tools/definitions/bicep.ts). Bundle and compiled-template
@@ -306,14 +306,14 @@ restore lost state.
 
 **Acceptance examples (synthetic):**
 
-| Input/context | Expected observable result | Evidence |
-| --- | --- | --- |
-| With both gates enabled, preview `{mainFile:"main.bicep",...}` at a permitted synthetic scope, then submit identical input with the returned hash, `confirm:true`, and a reason | Fake provider accepts an Incremental deployment; status can be queried by returned record ID. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts) |
-| `DEPLOYMENTS_ENABLED=true`, `MUTATIONS_ENABLED=false`, and a deploy request with `confirm:true`, a reason and a syntactically valid hash | Deployment is rejected as `forbidden`; the mutation gate applies independently of deployment enablement. | [`tests/integration/security.test.ts`](../tests/integration/security.test.ts); the test uses a synthetic hash, not a real preview. |
-| Change source or parameters after preview, or submit `confirm:false` | Rejected; no mismatching plan is submitted. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts) |
-| Roll back a previously successful fake record without confirmation, with deployments enabled | Returns a fresh rollback preview; starting the redeployment requires both gates, a matching hash, explicit confirmation and a non-blank reason. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts). Preview with mutations disabled is source-observed, not directly tested. |
-| `DEPLOYMENTS_ENABLED=true`, `MUTATIONS_ENABLED=false`, and a confirmed rollback with a matching rollback-preview hash | Execution is rejected by the mutation gate; no rollback deployment is started. | Source-observed in [`src/services/deployments.ts`](../src/services/deployments.ts) and [`src/services/guardrails.ts`](../src/services/guardrails.ts); this specific rollback case is not directly tested. |
-| Attempt rollback for an unsuccessful record or omit secure parameters that must be resupplied | Refused; secure values are not recovered from stored records. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts) |
+| Input/context                                                                                                                                                                   | Expected observable result                                                                                                                      | Evidence                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| With both gates enabled, preview `{mainFile:"main.bicep",...}` at a permitted synthetic scope, then submit identical input with the returned hash, `confirm:true`, and a reason | Fake provider accepts an Incremental deployment; status can be queried by returned record ID.                                                   | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts)                                                                           |
+| `DEPLOYMENTS_ENABLED=true`, `MUTATIONS_ENABLED=false`, and a deploy request with `confirm:true`, a reason and a syntactically valid hash                                        | Deployment is rejected as `forbidden`; the mutation gate applies independently of deployment enablement.                                        | [`tests/integration/security.test.ts`](../tests/integration/security.test.ts); the test uses a synthetic hash, not a real preview.                                                                                                   |
+| Change source or parameters after preview, or submit `confirm:false`                                                                                                            | Rejected; no mismatching plan is submitted.                                                                                                     | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts)                                                                           |
+| Roll back a previously successful fake record without confirmation, with deployments enabled                                                                                    | Returns a fresh rollback preview; starting the redeployment requires both gates, a matching hash, explicit confirmation and a non-blank reason. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts). Preview with mutations disabled is source-observed, not directly tested. |
+| `DEPLOYMENTS_ENABLED=true`, `MUTATIONS_ENABLED=false`, and a confirmed rollback with a matching rollback-preview hash                                                           | Execution is rejected by the mutation gate; no rollback deployment is started.                                                                  | Source-observed in [`src/services/deployments.ts`](../src/services/deployments.ts) and [`src/services/guardrails.ts`](../src/services/guardrails.ts); this specific rollback case is not directly tested.                            |
+| Attempt rollback for an unsuccessful record or omit secure parameters that must be resupplied                                                                                   | Refused; secure values are not recovered from stored records.                                                                                   | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts)                                                                                                                                                                |
 
 **Authority and evidence:** Deploy/inspect/rollback schemas and behavior are in
 [`src/tools/definitions/bicep.ts`](../src/tools/definitions/bicep.ts) and
