@@ -377,7 +377,7 @@ for the annotated list. The most important entries:
 | `AZURE_VERIFY_RBAC`                                         | `true`                   | Ask ARM what each identity can do before reporting a scope.       |
 | `AZURE_ARM_REQUEST_TIMEOUT_MS`                              | `30000`                  | Per-request ARM transport bound; independent of tool deadlines.   |
 | `AZURE_MUTATION_TIMEOUT_MS`                                 | `600000`                 | Overall bound for admitted guarded operations and LRO polling.    |
-| `MUTATIONS_ENABLED` / `MUTATION_CONFIRMATION_REQUIRED`      | `false` / `true`         | The four guarded operations.                                      |
+| `MUTATIONS_ENABLED` / `MUTATION_CONFIRMATION_REQUIRED`      | `false` / `true`         | Gate guarded operations and Bicep apply/rollback execution.       |
 | `DEPLOYMENTS_ENABLED`                                       | `false`                  | Generic Bicep deployment.                                         |
 | `BICEP_CLI_PATH` / `BICEP_CLI_SHA256`                       | – / –                    | The pinned compiler. The digest is required in production.        |
 | `BICEP_REMOTE_MODULES_ENABLED` / `BICEP_ALLOWED_REGISTRIES` | `false` / –              | Remote module restore.                                            |

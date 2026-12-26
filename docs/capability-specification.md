@@ -219,12 +219,12 @@ decision; it does not prove a human reviewed it.
 **Scope and prerequisites:** `azure_validate_bicep` accepts a self-contained virtual bundle:
 relative `mainFile` and file paths/content, with template parameters available only in the later
 preview/apply flow. It defaults no external module access on. The validator compiles and inspects
-locally without contacting Azure and remains available when deployments are disabled.
+locally without contacting Azure and remains available when deployments or mutations are disabled.
 `azure_what_if_bicep` takes the same bundle, optional parameter map (default `{}`), and a scope;
 it calls ARM using the separate deployment identity and requires deployment enablement, usable
-compiler/configuration, allowed scope and read permission. Its scope is one of resource group,
-subscription, management group or tenant, subject to allow-list and configuration. Exact bundle
-limits and fields are defined by the
+compiler/configuration, allowed scope and read permission, but not mutation enablement. Its scope
+is one of resource group, subscription, management group or tenant, subject to allow-list and
+configuration. Exact bundle limits and fields are defined by the
 [tool schemas](../src/tools/definitions/bicep.ts) and
 [configuration](../src/config/index.ts).
 
@@ -265,18 +265,24 @@ future deployment outcome.
 **Scope and prerequisites:** `azure_deploy_bicep` takes bundle, parameters (default `{}`), scope,
 an unexpired `confirmationHash`, `confirm` (default `false`) and a required reason. The server
 recompiles and checks that the current source, parameters, scope and mode match the preview, and
-that the preview belongs to the caller. The operation requires `DEPLOYMENTS_ENABLED=true`, a
-separate deployment identity with ARM deployment and template-specific resource permissions,
-scope allow-listing, and production prerequisites. Production config requires explicit distinct
-operator/deployment identities, a checksum-pinned compiler, Azure Table record/lock storage and an
-explicit deployment scope allow-list. The custom deployment role can create/read/preview ARM
-deployments; it does not grant writes for resources declared by the template. Incremental mode is
-used; Complete mode is not used.
+that the preview belongs to the caller. Actual deployment and rollback execution require both
+`DEPLOYMENTS_ENABLED=true` and the independent Platform mutation gate
+`MUTATIONS_ENABLED=true`, plus `confirm:true`, an unexpired matching confirmation hash, and a
+non-blank reason when starting the operation. They also require a separate deployment identity
+with ARM deployment and template-specific resource permissions, scope allow-listing, and production
+prerequisites. Production config requires explicit distinct operator/deployment identities, a
+checksum-pinned compiler, Azure Table record/lock storage and an explicit deployment scope
+allow-list. The custom deployment role can create/read/preview ARM deployments; it does not grant
+writes for resources declared by the template. Incremental mode is used; Complete mode is not used.
 
 `azure_get_deployment` reads status, errors and sanitized outputs by record ID or explicit scope
 and deployment name. `azure_list_deployment_operations` returns bounded paginated per-resource
-operation status. `azure_rollback_deployment` only targets a previous successful record and first
-produces a fresh preview/hash; secure parameters must be supplied again. Read the
+operation status. Both inspection tools require deployments enabled, but not mutations enabled.
+`azure_rollback_deployment` only targets a previous successful record. With `confirm:false` or no
+confirmation hash, it takes the preview path and produces a fresh preview/hash without mutation
+enablement; it still requires deployments enabled and any secure parameters to be supplied again.
+With both `confirm:true` and a matching rollback-preview hash, it takes the execution path subject
+to both gates and the reason requirement. Read the
 [configuration schema](../schemas/hosted-configuration.schema.json),
 [deployment guide](deployment.md), and [threat model](threat-model.md) for prerequisites and
 operator procedures.
@@ -288,11 +294,12 @@ stored; sensitive outputs are redacted. “Rollback” is a newly previewed forw
 stored template and parameters, not an undo: it cannot restore deleted resources or reverse data
 plane or out-of-band changes.
 
-**Failures and recovery:** Disabled deployment, missing confirmation/reason, changed source or
-parameters, expired/wrong-principal preview, disallowed scope, missing resource permissions or
-stale compiler/configuration refuse or fail the operation. After an uncertain ARM submission,
-inspect the deterministic deployment name/status and deployment record before retrying; the service
-reconciles an admitted submission rather than assuming it failed. On terminal failure, use
+**Failures and recovery:** Disabled deployment or mutation execution, missing
+confirmation/reason, changed source or parameters, expired/wrong-principal preview, disallowed
+scope, missing resource permissions or stale compiler/configuration refuse or fail the operation.
+After an uncertain ARM submission, inspect the deterministic deployment name/status and deployment
+record before retrying; the service reconciles an admitted submission rather than assuming it
+failed. On terminal failure, use
 deployment error/operation details to diagnose; correct the issue and run a new preview and
 confirmation. Rollback requires a stored successful record and a fresh approval, and does not
 restore lost state.
@@ -301,9 +308,11 @@ restore lost state.
 
 | Input/context | Expected observable result | Evidence |
 | --- | --- | --- |
-| In a fake-provider test, preview `{mainFile:"main.bicep",...}` at a permitted synthetic scope, then submit identical input with the returned hash, `confirm:true`, and a reason | Accepted as an Incremental deployment; status can be queried by returned record ID. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts) |
+| With both gates enabled, preview `{mainFile:"main.bicep",...}` at a permitted synthetic scope, then submit identical input with the returned hash, `confirm:true`, and a reason | Fake provider accepts an Incremental deployment; status can be queried by returned record ID. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts) |
+| `DEPLOYMENTS_ENABLED=true`, `MUTATIONS_ENABLED=false`, and a deploy request with `confirm:true`, a reason and a syntactically valid hash | Deployment is rejected as `forbidden`; the mutation gate applies independently of deployment enablement. | [`tests/integration/security.test.ts`](../tests/integration/security.test.ts); the test uses a synthetic hash, not a real preview. |
 | Change source or parameters after preview, or submit `confirm:false` | Rejected; no mismatching plan is submitted. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts) |
-| Roll back a previously successful fake record without confirmation | Returns a fresh rollback preview; applying requires a new matching hash and explicit confirmation. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts) |
+| Roll back a previously successful fake record without confirmation, with deployments enabled | Returns a fresh rollback preview; starting the redeployment requires both gates, a matching hash, explicit confirmation and a non-blank reason. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts), [`tests/integration/bicep-tools.test.ts`](../tests/integration/bicep-tools.test.ts). Preview with mutations disabled is source-observed, not directly tested. |
+| `DEPLOYMENTS_ENABLED=true`, `MUTATIONS_ENABLED=false`, and a confirmed rollback with a matching rollback-preview hash | Execution is rejected by the mutation gate; no rollback deployment is started. | Source-observed in [`src/services/deployments.ts`](../src/services/deployments.ts) and [`src/services/guardrails.ts`](../src/services/guardrails.ts); this specific rollback case is not directly tested. |
 | Attempt rollback for an unsuccessful record or omit secure parameters that must be resupplied | Refused; secure values are not recovered from stored records. | [`tests/unit/deployments.test.ts`](../tests/unit/deployments.test.ts) |
 
 **Authority and evidence:** Deploy/inspect/rollback schemas and behavior are in
@@ -321,7 +330,8 @@ Release procedures and public image publication are separate; see
 store availability, identity separation, RBAC assignment or real output redaction in a live
 environment is established. Tests do not establish human preview review. Resource write permission
 is determined by roles assigned by the operator, outside the code and tests. Capability maintainers
-have not recorded lifecycle approval for these observations.
+have not recorded lifecycle approval for these observations. What-if and deployment inspection
+with mutations disabled are source-observed; those exact configurations are not directly tested.
 
 ## Metadata, catalogs and registries
 
